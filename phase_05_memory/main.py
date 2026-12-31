@@ -1,10 +1,12 @@
-import httpx
 import json
 import os
+
+import httpx
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 MODEL = "hermes3:latest"
 MEMORY_FILE = "agent_memory.json"
+
 
 def load_memory() -> str:
     if not os.path.exists(MEMORY_FILE):
@@ -15,31 +17,41 @@ def load_memory() -> str:
 
     return "\n".join([f"- {m}" for m in memories])
 
+
 def save_memory(fact: str):
     memories = []
     if os.path.exists(MEMORY_FILE):
-        with open(MEMORY_FILE, "r") as f: memories = json.load(f)
+        with open(MEMORY_FILE, "r") as f:
+            memories = json.load(f)
 
     if fact in memories:
         return "Already in memory."
     memories.append(fact)
-    with open(MEMORY_FILE, "w") as f: json.dump(memories, f)
+    with open(MEMORY_FILE, "w") as f:
+        json.dump(memories, f)
     return "Memory saved."
 
-TOOLS = [{
-    "type": "function",
-    "function": {
-        "name": "save_memory",
-        "description": "Save a NEW fact to long-term memory. Use only when the user explicitly asks you to remember something. Never use it to answer a question.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "fact": {"type": "string", "description": "The fact to remember, as a full sentence"}
+
+TOOLS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "save_memory",
+            "description": "Save a NEW fact to long-term memory. Use only when the user explicitly asks you to remember something. Never use it to answer a question.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "fact": {
+                        "type": "string",
+                        "description": "The fact to remember, as a full sentence",
+                    }
+                },
+                "required": ["fact"],
             },
-            "required": ["fact"]
-        }
+        },
     }
-}]
+]
+
 
 def run_agent(prompt: str, max_steps: int = 3):
     system = (
@@ -47,13 +59,18 @@ def run_agent(prompt: str, max_steps: int = 3):
         "Call save_memory only when the user asks you to remember something new.\n"
         f"Your long-term memories:\n{load_memory()}"
     )
-    messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+    messages = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": prompt},
+    ]
 
     with httpx.Client(timeout=60.0) as client:
         for step in range(max_steps):
             payload = {"model": MODEL, "messages": messages, "stream": False}
             if step == 0 and "remember" in prompt.lower():
-                payload["tools"] = TOOLS  # offered only on the first step of a "remember" request
+                payload["tools"] = (
+                    TOOLS  # offered only on the first step of a "remember" request
+                )
 
             msg = client.post(OLLAMA_URL, json=payload).json()["message"]
             messages.append(msg)
