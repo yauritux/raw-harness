@@ -23,6 +23,7 @@ Anyone who wants to learn harness engineering from the low level up. You should 
 | 1. The Raw Client | [`phase_01_raw_client/`](phase_01_raw_client/) | Calling the model over HTTP, the `messages` array, and why "memory" is just resending the history |
 | 2. The Agent Loop | [`phase_02_agent_loop/`](phase_02_agent_loop/) | Describing tools with JSON schemas, running the tool the model asks for, and looping until it gives a final answer |
 | 3. Context Management | [`phase-03-context-management/`](phase-03-context-management/) | Keeping the history bounded by summarizing older messages |
+| 4. Tools & Validation | [`phase_04_tools/`](phase_04_tools/) | Registering tools and validating the model's arguments against a JSON schema before running them |
 
 Each folder's README explains how that phase works and suggests things to try.
 
@@ -59,9 +60,10 @@ Each folder's README explains how that phase works and suggests things to try.
    uv run phase_01_raw_client/main.py
    uv run phase_02_agent_loop/main.py
    uv run phase-03-context-management/main.py
+   uv run phase_04_tools/main.py
    ```
 
-Phase 1 asks for the capital of Indonesia, then asks a follow-up about "that city". Phase 2 asks about the weather in Jakarta, which the model answers by calling a tool. Phase 3 asks six questions in a row and prints the history as it grows and gets compressed; it makes several model calls, so it takes longer. The model's wording will differ from run to run.
+Phase 1 asks for the capital of Indonesia, then asks a follow-up about "that city". Phase 2 asks about the weather in Jakarta, which the model answers by calling a tool. Phase 3 asks six questions in a row and prints the history as it grows and gets compressed; it makes several model calls, so it takes longer. Phase 4 asks for a BMI using words instead of numbers, and the tool arguments are rejected. The model's wording will differ from run to run.
 
 ## Troubleshooting
 
@@ -69,7 +71,8 @@ Phase 1 asks for the capital of Indonesia, then asks a follow-up about "that cit
 |---------|----------------------|
 | `httpx.ConnectError` | Ollama isn't running. Start the app or run `ollama serve`. |
 | `404 Not Found` from `/api/chat` in Phase 1 or 3 | The model hasn't been downloaded. Run `ollama pull hermes3`. |
-| `KeyError: 'message'` in Phase 2 | Ollama returned an error instead of a reply, for example because the model is missing. Print `resp` to see the message. |
+| `KeyError: 'message'` in Phase 2 or 4 | Ollama returned an error instead of a reply, for example because the model is missing. Print `resp` to see the message. |
+| Phase 4 prints nothing | The model answered in text instead of calling the tool, and the script doesn't print that. Run it again. |
 | `httpx.ReadTimeout` | The reply took longer than 60 seconds, which can happen while the model first loads. Run it again, raise the `timeout` in `main.py`, or use a smaller model. |
 
 ## Project layout
@@ -85,6 +88,9 @@ raw-harness/
 ├── phase-03-context-management/
 │   ├── README.md      # how this phase works
 │   └── main.py        # history summarization
+├── phase_04_tools/
+│   ├── README.md      # how this phase works
+│   └── main.py        # tool registry and argument validation
 ├── pyproject.toml     # project metadata and dependencies
 ├── uv.lock            # pinned dependency versions
 └── .python-version    # Python 3.13
@@ -92,7 +98,7 @@ raw-harness/
 
 ## Dependencies
 
-All three phases only need [`httpx`](https://www.python-httpx.org/). `pyproject.toml` also lists `jsonschema` and `pyyaml`, which no code uses yet, and the formatters `black` and `isort`:
+All phases use [`httpx`](https://www.python-httpx.org/), and Phase 4 adds [`jsonschema`](https://python-jsonschema.readthedocs.io/). `pyproject.toml` also lists `pyyaml`, which no code uses yet, and the formatters `black` and `isort`:
 
 ```bash
 uv run isort .
