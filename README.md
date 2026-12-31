@@ -22,6 +22,7 @@ Anyone who wants to learn harness engineering from the low level up. You should 
 |-------|--------|----------------|
 | 1. The Raw Client | [`phase_01_raw_client/`](phase_01_raw_client/) | Calling the model over HTTP, the `messages` array, and why "memory" is just resending the history |
 | 2. The Agent Loop | [`phase_02_agent_loop/`](phase_02_agent_loop/) | Describing tools with JSON schemas, running the tool the model asks for, and looping until it gives a final answer |
+| 3. Context Management | [`phase-03-context-management/`](phase-03-context-management/) | Keeping the history bounded by summarizing older messages |
 
 ## Prerequisites
 
@@ -55,9 +56,10 @@ Anyone who wants to learn harness engineering from the low level up. You should 
    ```bash
    uv run phase_01_raw_client/main.py
    uv run phase_02_agent_loop/main.py
+   uv run phase-03-context-management/main.py
    ```
 
-Phase 1 asks for the capital of Indonesia, then asks a follow-up about "that city". Phase 2 asks about the weather in Jakarta, which the model answers by calling a tool. The model's wording will differ from run to run.
+Phase 1 asks for the capital of Indonesia, then asks a follow-up about "that city". Phase 2 asks about the weather in Jakarta, which the model answers by calling a tool. Phase 3 asks six questions in a row and prints the history as it grows and gets compressed; it makes several model calls, so it takes longer. The model's wording will differ from run to run.
 
 ## How Phase 1 works
 
@@ -136,6 +138,35 @@ To keep the loop easy to read, this sample leaves some things out:
 - It has no limit on the number of iterations.
 - It doesn't check for HTTP errors or invalid arguments.
 
+## How Phase 3 works
+
+Phase 1 showed that the harness resends the whole history on every request. That history keeps growing, and a model can only read so much at once (its **context window**). Phase 3 keeps the history short by replacing older messages with a summary.
+
+After each reply, if there are more than `MAX_MESSAGES_BEFORE_SUMMARY` (5) messages, the harness:
+
+1. Takes everything except the system message and the latest question and answer.
+2. Asks the model, in a separate request, to summarize it in two sentences.
+3. Rebuilds the history as the summary (in the system message), the latest question and the latest answer.
+
+```mermaid
+flowchart TD
+    A[Add the question] --> B[Call the model and add the reply]
+    B --> C{More than 5 messages?}
+    C -- No --> D[Next question]
+    C -- Yes --> E[Summarize the older messages]
+    E --> F[New history: summary + last question and answer]
+    F --> D
+```
+
+With the six sample questions, this happens after the third and fifth answers.
+
+This is a deliberately simple version, with limits worth knowing:
+
+- **Earlier summaries are lost.** The system message, which holds the previous summary, is left out of the text being summarized. The second compression therefore forgets what the first one saved.
+- It counts messages, not tokens, so a few very long messages can still overflow the context window.
+- A two-sentence summary drops most of the detail.
+- The summary takes the place of the system message, so there is no room for other instructions.
+
 ## Things to try
 
 - Remove the line that appends the assistant's reply to `history`, then run it again and compare the follow-up answer.
@@ -144,13 +175,16 @@ To keep the loop easy to read, this sample leaves some things out:
 - In Phase 2, add a second tool and dispatch on the tool name.
 - In Phase 2, ask something that needs no tool and see whether the model still calls one.
 - In Phase 2, add a maximum number of iterations to the loop.
+- In Phase 3, include the previous summary in the text being summarized, then compare the summary after the fifth answer.
+- In Phase 3, change `MAX_MESSAGES_BEFORE_SUMMARY` and see how often compression happens.
+- In Phase 3, ask a final question about the first topic and see whether the model still remembers it.
 
 ## Troubleshooting
 
 | Symptom | Likely cause and fix |
 |---------|----------------------|
 | `httpx.ConnectError` | Ollama isn't running. Start the app or run `ollama serve`. |
-| `404 Not Found` from `/api/chat` in Phase 1 | The model hasn't been downloaded. Run `ollama pull hermes3`. |
+| `404 Not Found` from `/api/chat` in Phase 1 or 3 | The model hasn't been downloaded. Run `ollama pull hermes3`. |
 | `KeyError: 'message'` in Phase 2 | Ollama returned an error instead of a reply, for example because the model is missing. Print `resp` to see the message. |
 | `httpx.ReadTimeout` | The reply took longer than 60 seconds, which can happen while the model first loads. Run it again, raise the `timeout` in `main.py`, or use a smaller model. |
 
@@ -164,6 +198,9 @@ raw-harness/
 ├── phase_02_agent_loop/
 │   ├── README.md      # notes for this phase
 │   └── main.py        # tool-calling loop
+├── phase-03-context-management/
+│   ├── README.md      # notes for this phase
+│   └── main.py        # history summarization
 ├── pyproject.toml     # project metadata and dependencies
 ├── uv.lock            # pinned dependency versions
 └── .python-version    # Python 3.13
@@ -171,7 +208,7 @@ raw-harness/
 
 ## Dependencies
 
-Both phases only need [`httpx`](https://www.python-httpx.org/). `pyproject.toml` also lists `jsonschema` and `pyyaml`, which no code uses yet, and the formatters `black` and `isort`:
+All three phases only need [`httpx`](https://www.python-httpx.org/). `pyproject.toml` also lists `jsonschema` and `pyyaml`, which no code uses yet, and the formatters `black` and `isort`:
 
 ```bash
 uv run isort .
