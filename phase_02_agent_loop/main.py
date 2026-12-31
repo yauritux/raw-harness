@@ -17,21 +17,28 @@ TOOLS = [
                 "properties": {
                     "city": {"type": "string", "description": "The city name"}
                 },
-                "required": ["city"]
-            }
-        }
+                "required": ["city"],
+            },
+        },
     }
 ]
 
+
 def mock_weather_tool(city: str) -> str:
     return f"The weather in {city} is 30°C and sunny."
+
 
 def run_agent(user_prompt: str):
     messages = [{"role": "user", "content": user_prompt}]
 
     iter = 1
     while True:
-        payload = {"model": MODEL, "messages": messages, "tools": TOOLS, "stream": False}
+        payload = {
+            "model": MODEL,
+            "messages": messages,
+            "tools": TOOLS,
+            "stream": False,
+        }
 
         with httpx.Client(timeout=60.0) as client:
             resp = client.post(OLLAMA_URL, json=payload).json()
@@ -41,7 +48,9 @@ def run_agent(user_prompt: str):
         # If the model wants to use a tool
         print(f"Iteration #{iter}:")
         if "tool_calls" in message and message["tool_calls"]:
-            print(f"[Agent] decided to use tool: {message['tool_calls'][0]['function']['name']}")
+            print(
+                f"[Agent] decided to use tool: {message['tool_calls'][0]['function']['name']}"
+            )
 
             # Execute the tool (in a real app, you'd dispatch based on name)
             args = message["tool_calls"][0]["function"]["arguments"]
@@ -49,16 +58,15 @@ def run_agent(user_prompt: str):
 
             # Append the tool call and result to history
             messages.append(message)
-            messages.append({
-                "role": "tool",
-                "content": result,
-                "name": "get_current_weather"
-            })
+            messages.append(
+                {"role": "tool", "content": result, "name": "get_current_weather"}
+            )
             iter += 1
         else:
             # Final text response
             print(f"[Agent Final]: {message['content']}")
             break
+
 
 if __name__ == "__main__":
     run_agent("What is the weather in Jakarta today?")

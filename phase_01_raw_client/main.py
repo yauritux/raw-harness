@@ -1,9 +1,11 @@
-from typing import Dict, List
-import httpx
 import json
+from typing import Dict, List
+
+import httpx
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 MODEL = "hermes3:latest"
+
 
 def chat(messages: List[Dict]) -> Dict:
     """Raw HTTP POST to Ollama."""
@@ -18,11 +20,12 @@ def chat(messages: List[Dict]) -> Dict:
         response.raise_for_status()
         return response.json()
 
+
 def main():
     # The model has no memory (stateless). We must provide the entire history (a.k.a. Scratchpad).
     history = [
         {"role": "system", "content": "You are a helpful assistant."},
-        {"role": "user", "content": "What is the capital of Indonesia?"}
+        {"role": "user", "content": "What is the capital of Indonesia?"},
     ]
 
     print("Sending request to Ollama...")
