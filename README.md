@@ -16,7 +16,86 @@ Anyone who wants to learn harness engineering from the low level up. You should 
 - **Free to run.** The model runs on your own machine.
 - **One concept per phase.** Each phase lives in its own folder with its own notes and runnable code.
 
+## Foundations of harness engineering
+
+A useful way to think about an AI agent is:
+
+> **Agent = Model + Harness**
+
+The model proposes what to do next. The harness decides what the model sees, carries out what it asks for, and checks the result. **Harness engineering** is the work of designing that surrounding code so the agent is useful, reliable and safe.
+
+The model has three limits that the harness has to make up for:
+
+- **It only produces text.** It can't read a file or call an API by itself.
+- **It is stateless.** It remembers nothing between requests, and each request can only hold so much.
+- **It is probabilistic.** The same input can give different output, and the output can be wrong while sounding sure.
+
+This tutorial covers six components that address those limits.
+
+```mermaid
+flowchart LR
+    U([User]) --> L
+    subgraph Harness
+        L[1. Agent loop]
+        C[2. Context management]
+        T[3. Tools]
+        M[4. Memory]
+        P[5. Permissions]
+        V[6. Verification]
+    end
+    L <--> LLM([Model])
+    C --> L
+    M --> C
+    L --> P --> T
+    T --> L
+    V -. measures .-> L
+```
+
+### 1. Agent loop
+
+A single model call gives a single reply. An agent needs to act, look at what happened, and decide again. The loop does this: call the model, run any tool it asks for, add the result to the history, and repeat until it gives a final answer.
+
+**Design question:** when should it stop? A real loop needs an exit besides the model saying it is done, such as a maximum number of steps.
+
+### 2. Context management
+
+The **context window** is everything the model can see in one request: instructions, history, tool definitions and tool results. It is finite, and filling it with irrelevant material can make answers worse. The harness chooses what goes in, using techniques such as trimming old messages, summarizing them or fetching information only when needed.
+
+**Design question:** what can be dropped without losing something the agent will need later?
+
+### 3. Tools
+
+Tools are how the model affects the world. Each has a name, a description, a schema for its arguments and a function that does the work. The model reads the first three and writes a request. Only the harness runs the function, after checking the request.
+
+**Design question:** are the descriptions clear enough to choose the right tool, and are the errors clear enough to recover from?
+
+### 4. Memory
+
+**Short-term memory** is the history of the current session. **Long-term memory** is what survives after it ends, saved somewhere such as a file or a database and put back into the context later. Context management decides what fits now; memory decides what is kept for the future.
+
+**Design question:** what is worth saving, who can write it, and how is wrong or outdated information removed?
+
+### 5. Permissions
+
+A tool call is a request, not a command. A permission layer checks it before it runs and allows it, denies it or asks a human. The check lives in code because instructions in a prompt can be ignored or overridden, for example by text the agent reads from a file or web page (**prompt injection**).
+
+**Design question:** what is the worst a call could do, and can it be undone?
+
+### 6. Verification
+
+Verification asks whether the agent did the right thing. During a run, the harness can check results, for example by running tests after a code change. Between runs, **evals** score the agent on a fixed set of cases, so you can tell whether a change to the prompt, tools or model helped.
+
+**Design question:** how would you know it failed, without relying on the model's own word?
+
+### How the components fit together
+
+Each component is simple alone. A dependable agent comes from combining them: the **loop** drives the work, **context management** and **memory** decide what the model knows, **tools** let it act, **permissions** limit those actions, and **verification** tells you whether it worked.
+
+The samples show one component at a time and are deliberately minimal. Each phase's README lists what its sample leaves out.
+
 ## Phases
+
+Phase 1 is the starting point: a plain call to the model. Phases 2 to 7 add components 1 to 6 in order.
 
 | Phase | Folder | What you learn |
 |-------|--------|----------------|
