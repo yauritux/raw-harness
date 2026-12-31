@@ -192,7 +192,7 @@ raw-harness/
 
 ## Dependencies
 
-All phases use [`httpx`](https://www.python-httpx.org/), and Phase 4 adds [`jsonschema`](https://python-jsonschema.readthedocs.io/). `pyproject.toml` also lists `pyyaml`, which no code uses yet, and the formatters `black` and `isort`:
+All phases use [`httpx`](https://www.python-httpx.org/), and Phase 4 adds [`jsonschema`](https://python-jsonschema.readthedocs.io/). `pyproject.toml` also lists the formatters `black` and `isort`:
 
 ```bash
 uv run isort .
