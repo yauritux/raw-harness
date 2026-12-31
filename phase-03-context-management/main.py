@@ -4,7 +4,7 @@ import httpx
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 MODEL = "hermes3:latest"
-MAX_MESSAGES_BEFORE_SUMMARY = 5
+MAX_MESSAGES_BEFORE_SUMMARY = 5 # TODO:// change this max messages implementation to max tokens
 
 USER_QUERIES = [
     "Tell me a fact about LLM",
