@@ -101,7 +101,7 @@ Phase 1 is the starting point: a plain call to the model. Phases 2 to 7 add comp
 |-------|--------|----------------|
 | 1. The Raw Client | [`phase_01_raw_client/`](phase_01_raw_client/) | Calling the model over HTTP, the `messages` array, and why "memory" is just resending the history |
 | 2. The Agent Loop | [`phase_02_agent_loop/`](phase_02_agent_loop/) | Describing tools with JSON schemas, running the tool the model asks for, and looping until it gives a final answer |
-| 3. Context Management | [`phase-03-context-management/`](phase-03-context-management/) | Keeping the history bounded by summarizing older messages |
+| 3. Context Management | [`phase_03_context_management/`](phase_03_context_management/) | Keeping the history bounded by summarizing older messages |
 | 4. Tools & Validation | [`phase_04_tools/`](phase_04_tools/) | Registering tools and validating the model's arguments against a JSON schema before running them |
 | 5. Memory | [`phase_05_memory/`](phase_05_memory/) | Saving facts to a file with a tool, and loading them into the system prompt in later sessions |
 | 6. Permissions | [`phase_06_permissions/`](phase_06_permissions/) | Checking each tool call against a policy, and asking a human before destructive actions |
@@ -141,7 +141,7 @@ Each folder's README explains how that phase works and suggests things to try.
    ```bash
    uv run phase_01_raw_client/main.py
    uv run phase_02_agent_loop/main.py
-   uv run phase-03-context-management/main.py
+   uv run phase_03_context_management/main.py
    uv run phase_04_tools/main.py
    uv run phase_05_memory/main.py
    uv run phase_06_permissions/main.py
@@ -170,7 +170,7 @@ raw-harness/
 ├── phase_02_agent_loop/
 │   ├── README.md      # how this phase works
 │   └── main.py        # tool-calling loop
-├── phase-03-context-management/
+├── phase_03_context_management/
 │   ├── README.md      # how this phase works
 │   └── main.py        # history summarization
 ├── phase_04_tools/
