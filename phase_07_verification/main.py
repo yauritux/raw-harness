@@ -1,3 +1,4 @@
+import sys
 from typing import Dict
 
 import httpx
@@ -37,7 +38,7 @@ def run_agent_once(prompt: str) -> Dict:
 
 
 # --- EVAL HARNESS ---
-def run_evals():
+def run_evals() -> bool:
     # Define test cases
     test_cases = [
         {
@@ -69,13 +70,14 @@ def run_evals():
                 passed += 1
             else:
                 print(
-                    f"❌ FAIL: Expected {tc['expected_tool']}({tc['expected_arg']}), got {tool_name}({int(arg_val)})"
+                    f"❌ FAIL: Expected {tc['expected_tool']}({tc['expected_arg']}), got {tool_name}({arg_val!r})"
                 )
         else:
             print("❌ FAIL: Agent did not call a tool.")
 
     print(f"\n🏁 Eval Score: {passed}/{len(test_cases)}")
+    return passed == len(test_cases)
 
 
 if __name__ == "__main__":
-    run_evals()
+    sys.exit(0 if run_evals() else 1)
